@@ -36,4 +36,4 @@ Las dos son geometría 3D: cada elemento tiene una posición (x, y, z) sobre un 
 
 MIT. Puedes usarla, cambiarla y compartirla conservando el aviso de licencia.
 
-Realizado por [NEXUS Semillero](https://www.instagram.com/nexussemillero/)
+Realizado por [NEXUS Semillero](https://www.instagram.com/nexussemillero/) · Creado por [@Jennsusksj](https://github.com/Jennsusksj)
