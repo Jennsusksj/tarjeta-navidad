@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Árbol de ecuaciones</title>
+<meta name="claude:search" content="Tarjeta de Navidad con un árbol 3D que gira, hecho de ecuaciones de física, con bolas de adorno y nieve, de E = mc² en la punta a las ecuaciones de Maxwell, Schrödinger y Einstein en la base, con una guirnalda brillante que se dibuja sola y una estrella sobre fondo negro. La persona escribe su nombre y comparte su propio link. Realizada por NEXUS Semillero.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#05060a">
+<meta property="og:title" content="¡Feliz Navidad!">
+<meta property="og:description" content="Un árbol de Navidad hecho de física. Ábrelo y haz el tuyo.">
+<meta property="og:image" content="https://jennsusksj.github.io/tarjeta-navidad/vista-fisica.jpg">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&display=swap">
+<style>
+:root{color-scheme:dark;--fondo:#05060a;--tiza:#f3f0e6;--oro:#ffd34d;--rojo:#ff5a4e;--verde:#4fe08a;--menta:#7ff0d8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+html{overflow-x:clip}
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background:var(--fondo);color:var(--tiza);font:16px/1.5 "DM Mono",ui-monospace,Menlo,Consolas,monospace;overflow-x:clip}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--oro);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:clamp(18px,4vw,36px) 16px 0;text-align:center}
+h1{margin:0;font:400 clamp(34px,9vw,54px)/1.05 "DM Serif Display",Georgia,serif;text-shadow:0 0 18px rgba(255,240,200,.35)}
+#marco{position:relative;width:100%;max-width:900px;margin:26px auto 0;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+#marco:active{cursor:grabbing}
+#marco canvas{position:absolute;inset:0;width:100%;height:100%}
+#ecs{position:absolute;inset:0}
+.ec{position:absolute;left:0;top:0;white-space:nowrap;font-size:18px;color:var(--tiza);text-shadow:0 0 6px rgba(255,255,255,.3);will-change:transform,opacity;opacity:0}
+.r{color:var(--rojo);text-shadow:0 0 8px rgba(255,90,78,.75)}
+.g{color:var(--verde);text-shadow:0 0 8px rgba(79,224,138,.7)}
+.y{color:var(--oro);text-shadow:0 0 8px rgba(255,211,77,.75)}
+#estrella{position:absolute;left:50%;width:58px;height:56px;margin-left:-29px;opacity:0;transition:opacity .6s,transform .6s;transform:scale(.4)}
+#estrella.lista{opacity:1;transform:none}
+#halo{position:absolute;inset:-32px;border-radius:50%;background:radial-gradient(circle,rgba(255,214,80,.55),rgba(255,214,80,0) 65%);animation:latir 2.6s ease-in-out infinite}
+#estrella svg{position:relative;width:100%;height:100%}
+@keyframes latir{50%{opacity:.45}}
+#tronco{width:max-content;margin:4px auto 0;padding:4px 24px;border-left:2px solid #c9bfa8;border-right:2px solid #c9bfa8;border-radius:28px;text-align:center;line-height:1.65;font-size:15px;opacity:0;transition:opacity .8s}
+#tronco.listo{opacity:1}
+#tronco div{white-space:nowrap}
+#pista{margin:6px 0 0;text-align:center;font-size:13px;color:#8f9bac}
+</style>
+<header><h1>¡Feliz Navidad!</h1></header>
+<div id="marco" role="img" aria-label="Árbol de Navidad en 3D formado por ecuaciones de física que gira, con bolas de adorno, una guirnalda de luces, nieve y una estrella">
+  <canvas id="atras"></canvas>
+  <div id="ecs"></div>
+  <canvas id="frente"></canvas>
+  <div id="estrella"><div id="halo"></div><svg viewBox="-50 -50 100 100"><path d="M0-46 13.5-14.5 47-14 21 7.5 29 41 0 23-29 41-21 7.5-47-14-13.5-14.5Z" fill="#ffd34d" stroke="#fff1b8" stroke-width="3" stroke-linejoin="round"/></svg></div>
+</div>
+<div id="tronco"></div>
+<p id="pista">Desliza el dedo sobre el árbol para girarlo</p>
+
+<style>
+main{padding:10px 20px 22px;text-align:center}
+.de{margin:0}
+.nombre{margin:2px auto 0;max-width:18em;font:400 clamp(28px,7.5vw,40px)/1.12 "DM Serif Display",Georgia,serif;color:var(--oro);text-shadow:0 0 14px rgba(255,211,77,.45);overflow-wrap:anywhere;text-wrap:balance}
+form{max-width:440px;margin:20px auto 0;text-align:left}
+label{display:block;margin-bottom:6px}
+input{width:100%;height:50px;padding:0 14px;font:inherit;color:var(--tiza);background:#10131c;border:2px solid #3d4a5c;border-radius:6px}
+input::placeholder{color:#8f9bac}
+.botones{display:flex;gap:10px;margin-top:10px}
+button{flex:1;min-height:50px;padding:0 16px;font:500 16px/1.2 "DM Mono",ui-monospace,monospace;border-radius:6px;border:2px solid var(--oro);background:var(--oro);color:#1a1405;cursor:pointer}
+button.otro{background:none;color:var(--tiza)}
+#hacer{margin-top:18px;padding-inline:24px}
+#aviso{min-height:24px;margin:8px 0 0;font-size:14px;text-align:center;overflow-wrap:anywhere}
+footer{margin-top:auto;padding:14px 20px 20px;text-align:center;font-size:14px;border-top:1px solid #1d2230}
+footer a{color:var(--oro);display:inline-block;padding:4px 0}
+</style>
+<main>
+  <p class="de">te desea</p>
+  <p class="nombre" id="nombre">Semillero NEXUS</p>
+  <button id="hacer" type="button" hidden>Haz la tuya</button>
+  <form id="editor" autocomplete="off">
+    <label for="campo">¿Quién envía la tarjeta?</label>
+    <input id="campo" type="text" maxlength="50" placeholder="Escribe tu nombre" enterkeyhint="done">
+    <div class="botones">
+      <button type="submit" id="copiar">Copiar mi link</button>
+      <button type="button" id="compartir" class="otro" hidden>Compartir</button>
+    </div>
+    <p id="aviso" role="status"></p>
+  </form>
+</main>
+<footer>Realizado por <a href="https://www.instagram.com/nexussemillero/" rel="noopener">NEXUS Semillero</a></footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script>
+{
+/* ===============================================================
+   1. LO QUE PUEDES CAMBIAR
+   Las ecuaciones van en LaTeX. \R{...} rojo, \G{...} verde, \Y{...} dorado.
+   Cada línea es una fila del árbol: de la punta hacia la base.
+   =============================================================== */
+const NOMBRE = 'Semillero NEXUS';
+const FILAS = [
+  ['E = \\R{m}\\G{c^2}'],
+  ['\\Y{p} = m\\R{v}', '\\G{F} = m\\R{a}'],
+  ['v = \\G{v_0} + \\R{a}t', '\\Y{E_p} = mg\\G{h}'],
+  ['\\R{E_k} = \\tfrac{1}{2}m\\G{v^2}', 'W = \\Y{F}d\\cos\\theta'],
+  ['F = G\\dfrac{\\R{m_1 m_2}}{\\G{r^2}}', '\\Y{V} = I\\R{R}'],
+  ['\\G{x} = x_0 + v_0 t + \\R{\\tfrac{1}{2}at^2}', '\\Y{F} = -k\\G{x}'],
+  ['\\R{\\omega} = \\dfrac{2\\pi}{\\G{T}}', 'pV = \\Y{n}RT', '\\G{\\lambda} = \\dfrac{h}{\\R{p}}'],
+  ['T = 2\\pi\\sqrt{\\dfrac{\\G{L}}{\\R{g}}}', 'F = k\\dfrac{\\Y{|q_1 q_2|}}{r^2}', '\\R{E} = h\\G{\\nu}'],
+  ['\\Delta U = \\R{Q} - \\G{W}', 'n_1\\sin\\theta_1 = \\Y{n_2}\\sin\\theta_2', 'S = \\G{k_B}\\ln\\R{\\Omega}'],
+  ['\\dfrac{1}{f} = \\dfrac{1}{\\R{d_o}} + \\dfrac{1}{\\G{d_i}}', '\\Y{Q} = mc\\,\\Delta T', '\\R{\\varepsilon} = -\\dfrac{d\\Phi_B}{dt}', '\\G{\\Delta x\\,\\Delta p} \\ge \\dfrac{\\hbar}{2}'],
+  ['\\oint \\vec E\\cdot d\\vec A = \\dfrac{\\R{Q}}{\\varepsilon_0}', '\\Y{E^2} = (\\G{pc})^2 + (\\R{mc^2})^2', '\\nabla\\cdot\\vec{\\G{B}} = 0', '\\R{N} = N_0 e^{-\\lambda t}'],
+  ['\\Y{\\gamma} = \\dfrac{1}{\\sqrt{1 - v^2/c^2}}', '\\nabla\\times\\vec{\\R{E}} = -\\dfrac{\\partial \\vec{\\G{B}}}{\\partial t}', 'P + \\tfrac{1}{2}\\rho \\Y{v^2} + \\rho g \\R{h} = \\text{cte}'],
+  ['i\\hbar\\dfrac{\\partial \\G{\\psi}}{\\partial t} = \\hat H\\R{\\psi}', '\\nabla\\times\\vec{\\Y{B}} = \\mu_0\\vec{\\R{J}} + \\mu_0\\varepsilon_0\\dfrac{\\partial \\vec{\\G{E}}}{\\partial t}', '\\G{G_{\\mu\\nu}} + \\Lambda g_{\\mu\\nu} = \\dfrac{8\\pi G}{c^4}\\R{T_{\\mu\\nu}}']
+];
+// El tronco: las tres leyes de Newton
+const TRONCO = ['\\textstyle\\sum \\vec F = 0 \\Rightarrow \\vec{\\R{v}} = \\text{cte}', '\\vec F = m\\vec{\\G{a}}', '\\vec F_{12} = -\\vec F_{21}'];
+
+/* ===============================================================
+   2. LA TARJETA: nombre, link y botones
+   =============================================================== */
+const $ = id => document.getElementById(id);
+const limpiar = t => (t || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+const recibido = limpiar(new URLSearchParams(location.search).get('de'));
+const vistaPrevia = self !== top;
+const poner = n => { $('nombre').textContent = limpiar(n) || NOMBRE; };
+const miLink = () => {
+  const u = new URL(location.href);
+  u.hash = ''; u.search = '';
+  u.searchParams.set('de', limpiar($('campo').value) || NOMBRE);
+  return u.href;
+};
+const avisar = t => { $('aviso').textContent = t; };
+
+poner(recibido);
+if (recibido) {
+  $('editor').hidden = true;
+  $('hacer').hidden = false;
+} else {
+  try { $('campo').value = localStorage.getItem('tarjeta-de') || ''; } catch (e) {}
+  poner($('campo').value);
+}
+$('hacer').onclick = () => { $('hacer').hidden = true; $('editor').hidden = false; $('campo').focus(); };
+$('campo').oninput = () => {
+  poner($('campo').value); avisar('');
+  try { localStorage.setItem('tarjeta-de', $('campo').value); } catch (e) {}
+};
+$('editor').onsubmit = async ev => {
+  ev.preventDefault();
+  if (vistaPrevia) return avisar('El link funcionará cuando la página esté en GitHub.');
+  try { await navigator.clipboard.writeText(miLink()); avisar('Link copiado. Pégalo donde quieras.'); }
+  catch (e) { avisar(miLink()); }
+};
+if (navigator.share && !vistaPrevia) {
+  $('compartir').hidden = false;
+  $('compartir').onclick = () => navigator.share({ title: '¡Feliz Navidad!', text: 'Te envío esta tarjeta de Navidad', url: miLink() }).catch(() => {});
+}
+
+/* ===============================================================
+   3. EL ÁRBOL EN 3D
+   Cada ecuación es un punto sobre un cono que gira. Se proyecta
+   en perspectiva y las de atrás se ven más pequeñas y tenues.
+   =============================================================== */
+const opciones = { throwOnError: false, trust: true, strict: false,
+  macros: { '\\R': '\\htmlClass{r}{#1}', '\\G': '\\htmlClass{g}{#1}', '\\Y': '\\htmlClass{y}{#1}' } };
+const tex = t => katex.renderToString(t, opciones);
+const marco = $('marco'), atras = $('atras'), frente = $('frente');
+const cA = atras.getContext('2d'), cF = frente.getContext('2d');
+
+// Medidas del árbol (en "píxeles de diseño")
+const ANCHO = 540, ALTO = 660, Y0 = 92, DY = 42, RMAX = 175, CAM = 760, INCL = .16;
+const NF = FILAS.length, YC = Y0 + (NF - 1) * DY / 2;
+const radio = y => Math.max(0, (y - 62) / ((NF - 1) * DY + 30)) * RMAX;   // radio del cono a esa altura
+
+const ecs = [];
+FILAS.forEach((fila, i) => fila.forEach((t, j) => {
+  const el = document.createElement('div');
+  el.className = 'ec';
+  el.innerHTML = tex(t);
+  $('ecs').appendChild(el);
+  ecs.push({ el, y: Y0 + i * DY, r: i ? radio(Y0 + i * DY) : 0,
+    a: i * 0.95 + j * 2 * Math.PI / fila.length, nace: 0.3 + i * 0.16 });
+}));
+$('tronco').innerHTML = TRONCO.map(t => `<div>${tex(t)}</div>`).join('');
+
+// Bolas de adorno: ángulo áureo para que no se amontonen
+const COLORES = ['#ff4b3e', '#ffcf3f', '#3f8bff', '#ff7cc4', '#e9eef5', '#9b6bff', '#38d27a'];
+const bolas = Array.from({ length: 36 }, (_, i) => {
+  const y = Y0 + 20 + (NF - 1.2) * DY * Math.sqrt((i + .5) / 36);
+  return { y, r: radio(y) * 1.05 + 4, a: i * 2.39996, tam: 6 + 5 * (y / ALTO),
+    color: COLORES[i % COLORES.length], nace: 4.4 + i * 0.045 };
+});
+// Nieve
+const nieve = Array.from({ length: 70 }, () => [Math.random(), Math.random(), .02 + Math.random() * .05, 1 + Math.random() * 1.6]);
+
+/* ===============================================================
+   4. PROYECCIÓN: de 3D (x, y, z) a la pantalla
+   =============================================================== */
+let esc = 1, W = 0, H = 0, dpr = 1;
+const proyectar = (r, ang, y) => {
+  const x = r * Math.sin(ang), z = r * Math.cos(ang);       // z > 0: hacia ti
+  const p = CAM / (CAM - z);                                // perspectiva
+  const yv = y - z * INCL;                                  // se mira un poco desde arriba
+  return { x: W / 2 + x * p * esc, y: (YC + (yv - YC) * p) * esc, p, z };
+};
+const medir = () => {
+  W = marco.clientWidth;
+  esc = Math.min(1.15, (W - 16) / ANCHO, innerHeight * .64 / ALTO);
+  H = Math.round(ALTO * esc);
+  marco.style.height = H + 'px';
+  dpr = Math.min(devicePixelRatio || 1, 2);
+  for (const c of [atras, frente]) { c.width = W * dpr; c.height = H * dpr; }
+  const e = proyectar(0, 0, 18);
+  $('estrella').style.top = (e.y - 28) + 'px';
+};
+
+/* ===============================================================
+   5. CADA CUADRO
+   =============================================================== */
+const suave = x => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x);
+const bola = (c, q, b, aparece) => {
+  const rr = b.tam * q.p * esc * (0.5 + 0.5 * aparece);
+  const g = c.createRadialGradient(q.x - rr * .35, q.y - rr * .4, rr * .1, q.x, q.y, rr);
+  g.addColorStop(0, '#fff'); g.addColorStop(.3, b.color); g.addColorStop(1, '#0b0b12');
+  c.fillStyle = g; c.beginPath(); c.arc(q.x, q.y, rr, 0, 7); c.fill();
+  c.fillStyle = '#d8c07a'; c.fillRect(q.x - rr * .3, q.y - rr * 1.25, rr * .6, rr * .35);
+};
+const dibujar = (t, giro) => {
+  for (const c of [cA, cF]) { c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); }
+
+  // Nieve detrás de todo
+  cA.fillStyle = 'rgba(255,255,255,.55)';
+  for (const n of nieve) {
+    const x = ((n[0] + Math.sin(t * .5 + n[1] * 9) * .01) % 1) * W, y = ((n[1] + t * n[2]) % 1) * H;
+    cA.fillRect(x, y, n[3], n[3]);
+  }
+
+  // Ecuaciones: siempre de frente para poder leerlas
+  for (const e of ecs) {
+    const q = proyectar(e.r, e.a + giro, e.y);
+    const cara = e.r ? (q.z / e.r + 1) / 2 : 1;             // 1 adelante, 0 atrás
+    const sale = suave((t - e.nace) / 0.5);
+    e.el.style.transform = `translate(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px) translate(-50%,-50%) scale(${(q.p * esc * (.92 + .08 * sale)).toFixed(3)})`;
+    e.el.style.opacity = (sale * (.07 + .93 * cara ** 2.2)).toFixed(3);
+    e.el.style.zIndex = Math.round(cara * 100);
+  }
+
+  // Guirnalda: una hélice que baja dando 5 vueltas
+  const hasta = suave((t - 2.4) / 2.2), N = 520;
+  let prev = null;
+  for (let k = 0; k <= N * hasta; k++) {
+    const u = k / N, y = 70 + u * ((NF - 1) * DY + 40), ang = u * 5 * 2 * Math.PI + giro + 2;
+    const q = proyectar(radio(y) * 1.08 + 6, ang, y);
+    if (prev) {
+      const delante = q.z + prev.z > 0, c = delante ? cF : cA;
+      c.strokeStyle = delante ? 'rgba(127,240,216,.95)' : 'rgba(127,240,216,.28)';
+      c.lineWidth = (delante ? 2.6 : 1.8) * q.p * esc;
+      c.beginPath(); c.moveTo(prev.x, prev.y); c.lineTo(q.x, q.y); c.stroke();
+      if (k % 18 === 0) {                                   // focos de colores
+        const brillo = .5 + .5 * Math.sin(t * 3 + k);
+        c.fillStyle = COLORES[(k / 18) % COLORES.length];
+        c.globalAlpha = (delante ? .55 : .2) + (delante ? .45 : .1) * brillo;
+        c.beginPath(); c.arc(q.x, q.y, 3.4 * q.p * esc, 0, 7); c.fill();
+        c.globalAlpha = 1;
+      }
+    }
+    prev = q;
+  }
+
+  // Bolas: de atrás hacia adelante
+  bolas.map(b => [b, proyectar(b.r, b.a + giro, b.y)]).sort((m, n) => m[1].z - n[1].z).forEach(([b, q]) => {
+    const aparece = suave((t - b.nace) / 0.35);
+    if (!aparece) return;
+    const delante = q.z > 0, c = delante ? cF : cA;
+    c.globalAlpha = delante ? 1 : .38 + .3 * (q.z / b.r + 1);
+    bola(c, q, b, aparece);
+    c.globalAlpha = 1;
+  });
+
+  if (t > 2.3) $('estrella').classList.add('lista');
+  if (t > 2.6) $('tronco').classList.add('listo');
+};
+
+/* ===============================================================
+   6. ANIMACIÓN: gira sola y también con el dedo
+   =============================================================== */
+const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t = quieto ? 30 : 0, giro = 0, antes = null, dedo = null;
+const cuadro = ms => {
+  requestAnimationFrame(cuadro);
+  const dt = antes === null ? 0 : Math.min(.1, (ms - antes) / 1000);
+  antes = ms; t += dt;
+  if (dedo === null) giro += dt * 0.45;
+  dibujar(t, giro);
+};
+marco.onpointerdown = e => { dedo = e.clientX; marco.setPointerCapture(e.pointerId); };
+marco.onpointermove = e => {
+  if (dedo === null) return;
+  giro += (e.clientX - dedo) * .012; dedo = e.clientX;
+  if (quieto) dibujar(t, giro);
+};
+marco.onpointerup = marco.onpointercancel = () => { dedo = null; };
+const tamano = new ResizeObserver(() => { medir(); dibujar(t, giro); });
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  medir(); tamano.observe(marco);
+  if (quieto) dibujar(t, giro); else requestAnimationFrame(cuadro);
+});
+}
+</script>
+</body>
+</html>

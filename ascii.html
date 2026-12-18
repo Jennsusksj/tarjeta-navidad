@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tarjeta de Navidad</title>
+<meta name="claude:search" content="Tarjeta de Navidad animada con un árbol 3D hecho de letras y símbolos (arte ASCII) que gira sobre un fondo rojo vino con nieve. La persona escribe su nombre, la tarjeta cambia al instante y se comparte con un link propio. Realizada por NEXUS Semillero.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#2b0610">
+<meta property="og:title" content="¡Feliz Navidad!">
+<meta property="og:description" content="Te enviaron una tarjeta. Ábrela y haz la tuya.">
+<meta property="og:image" content="https://jennsusksj.github.io/tarjeta-navidad/vista.jpg">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Pixelify+Sans:wght@500;600&display=swap">
+<style>
+:root{color-scheme:dark;--vino:#2b0610;--crema:#fff1d8;--oro:#ffc44d;--verde:#1f8f4c}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;min-height:100%}
+body{min-height:100vh;min-height:100svh;display:flex;flex-direction:column;color:var(--crema);font:16px/1.5 "DM Mono",ui-monospace,Menlo,Consolas,monospace;background:radial-gradient(120% 75% at 50% 38%,#6d1426,#430b19 48%,var(--vino)) var(--vino);overflow-x:clip}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--oro);outline-offset:3px}
+
+#escena{flex:1 1 0;min-height:340px;position:relative;overflow:hidden;touch-action:pan-y;cursor:grab}
+#escena:active{cursor:grabbing}
+canvas{position:absolute;inset:0;display:block}
+
+main{padding:4px 20px 18px;text-align:center}
+h1{margin:0;font:600 clamp(40px,11.5vw,68px)/1 "Pixelify Sans","DM Mono",monospace}
+.de{margin:8px 0 0}
+.nombre{margin:2px auto 0;max-width:18em;font:500 clamp(25px,7vw,38px)/1.12 "Pixelify Sans","DM Mono",monospace;color:var(--oro);overflow-wrap:anywhere;text-wrap:balance}
+
+form{max-width:440px;margin:20px auto 0;text-align:left}
+label{display:block;margin-bottom:6px}
+input{width:100%;height:50px;padding:0 14px;font:inherit;color:var(--crema);background:#1b0309;border:2px solid #a5485a;border-radius:6px}
+input::placeholder{color:#c79aa2}
+.botones{display:flex;gap:10px;margin-top:10px}
+button{flex:1;min-height:50px;padding:0 16px;font:500 16px/1.2 "DM Mono",ui-monospace,monospace;border-radius:6px;border:2px solid var(--oro);background:var(--oro);color:#2b0610;cursor:pointer}
+button.otro{background:none;color:var(--crema)}
+#hacer{margin-top:18px;padding-inline:24px}
+#aviso{min-height:24px;margin:8px 0 0;font-size:14px;text-align:center;overflow-wrap:anywhere}
+
+footer{padding:14px 20px 20px;text-align:center;font-size:14px;background:#1b0309}
+footer a{color:var(--oro);display:inline-block;padding:4px 0}
+
+@media (min-width:860px){            /* computador: árbol a un lado, texto al otro */
+  body{display:grid;grid-template:1fr auto/1.15fr 1fr;background-image:radial-gradient(80% 90% at 30% 45%,#6d1426,#430b19 52%,var(--vino))}
+  main{align-self:center;padding:24px 6vw 24px 0}
+  footer{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+
+<div id="escena" role="img" aria-label="Árbol de Navidad en 3D hecho con letras, con luces, regalos y nieve cayendo"><canvas id="lienzo"></canvas></div>
+
+<main>
+  <h1>¡Feliz Navidad!</h1>
+  <p class="de">te desea</p>
+  <p class="nombre" id="nombre">Semillero NEXUS</p>
+
+  <button id="hacer" type="button" hidden>Haz la tuya</button>
+
+  <form id="editor" autocomplete="off">
+    <label for="campo">¿Quién envía la tarjeta?</label>
+    <input id="campo" type="text" maxlength="50" placeholder="Escribe tu nombre" enterkeyhint="done">
+    <div class="botones">
+      <button type="submit" id="copiar">Copiar mi link</button>
+      <button type="button" id="compartir" class="otro" hidden>Compartir</button>
+    </div>
+    <p id="aviso" role="status"></p>
+  </form>
+</main>
+
+<footer>Realizado por <a href="https://www.instagram.com/nexussemillero/" rel="noopener">NEXUS Semillero</a></footer>
+
+<script>
+{
+/* ===============================================================
+   1. LO QUE PUEDES CAMBIAR
+   =============================================================== */
+const NOMBRE = 'Semillero NEXUS';   // nombre que sale si el link no trae otro
+const GIRO = 0.5;                   // velocidad de giro del árbol
+const COLOR = {
+  arbol: [46, 178, 84], suelo: [205, 222, 235], estrella: [255, 196, 60],
+  bolas: [[255, 70, 60], [255, 190, 55], [70, 135, 255], [245, 130, 195], [235, 242, 250]],
+  guirnaldas: [[255, 75, 65], [255, 200, 70]],
+  regalos: [[235, 60, 55], [60, 115, 245], [45, 165, 80], [150, 85, 220], [240, 140, 40], [60, 115, 245]],
+  cintas: [[255, 200, 70], [255, 235, 200]]
+};
+
+/* ===============================================================
+   2. LA TARJETA: nombre, link y botones
+   =============================================================== */
+const $ = id => document.getElementById(id);
+const limpiar = t => (t || '').replace(/\s+/g, ' ').trim().slice(0, 50);
+const recibido = limpiar(new URLSearchParams(location.search).get('de'));
+const vistaPrevia = self !== top;     // dentro de Claude el link todavía no existe
+
+const poner = n => { $('nombre').textContent = limpiar(n) || NOMBRE; };
+const miLink = () => {
+  const u = new URL(location.href);
+  u.hash = ''; u.search = '';
+  u.searchParams.set('de', limpiar($('campo').value) || NOMBRE);
+  return u.href;
+};
+const avisar = t => { $('aviso').textContent = t; };
+
+poner(recibido);
+if (recibido) {                       // quien recibe el link ve solo la tarjeta
+  $('editor').hidden = true;
+  $('hacer').hidden = false;
+} else {
+  try { $('campo').value = localStorage.getItem('tarjeta-de') || ''; } catch (e) {}
+  poner($('campo').value);
+}
+
+$('hacer').onclick = () => {
+  $('hacer').hidden = true;
+  $('editor').hidden = false;
+  $('campo').focus();
+};
+$('campo').oninput = () => {
+  poner($('campo').value);
+  avisar('');
+  try { localStorage.setItem('tarjeta-de', $('campo').value); } catch (e) {}
+};
+$('editor').onsubmit = async ev => {
+  ev.preventDefault();
+  if (vistaPrevia) return avisar('El link funcionará cuando la página esté en GitHub.');
+  try {
+    await navigator.clipboard.writeText(miLink());
+    avisar('Link copiado. Pégalo donde quieras.');
+  } catch (e) { avisar(miLink()); }
+};
+if (navigator.share && !vistaPrevia) {
+  $('compartir').hidden = false;
+  $('compartir').onclick = () => navigator.share({
+    title: '¡Feliz Navidad!', text: 'Te envío esta tarjeta de Navidad', url: miLink()
+  }).catch(() => {});
+}
+
+/* ===============================================================
+   3. LA NUBE DE PUNTOS: cada figura son puntos con posición,
+      normal (hacia dónde mira), color y segundo en que aparece
+   =============================================================== */
+const P = [];                         // 15 números por punto
+let objeto = 0;
+const TAU = Math.PI * 2, SUELO = -1.15, ALTO = 2.35, RADIO = 0.9;
+let semilla = 7;                      // azar repetible: siempre el mismo árbol
+const azar = () => (semilla = (semilla * 16807) % 2147483647) / 2147483647;
+const ruido = s => (azar() + azar() + azar() - 1.5) * s;
+const punto = (x, y, z, nx, ny, nz, c, tono, nace, ax, ay, az, brillo, id) =>
+  P.push(x, y, z, nx, ny, nz, c[0] * tono, c[1] * tono, c[2] * tono, nace, ax, ay, az, brillo, id);
+const radioEn = h => RADIO * (0.04 + 0.96 * h);       // h: 0 punta, 1 base
+const alturaEn = h => SUELO + 0.1 + ALTO * (1 - h);
+
+// Suelo nevado
+objeto++;
+for (let i = 0; i < 26000; i++) {
+  const r = 1.36 * Math.sqrt(azar()), a = azar() * TAU, x = r * Math.cos(a), z = r * Math.sin(a);
+  punto(x, SUELO, z, ruido(.3), 1, ruido(.3), COLOR.suelo, .85 + azar() * .15, .3 + r * .9, x, SUELO, z, 0, objeto);
+}
+// Follaje: un cono con escalones y normales desordenadas
+for (let i = 0; i < 46000; i++) {
+  const h = Math.sqrt(azar()), a = azar() * TAU;
+  const r = radioEn(h) * (.92 + .1 * ((h * 8) % 1) + .04 * Math.sin(a * 9 + h * 25)) + ruido(.03);
+  const x = r * Math.cos(a), y = alturaEn(h), z = r * Math.sin(a);
+  let nx = Math.cos(a) + ruido(.75), ny = .4 + ruido(.75), nz = Math.sin(a) + ruido(.75);
+  const m = Math.hypot(nx, ny, nz);
+  punto(x, y, z, nx / m, ny / m, nz / m, COLOR.arbol, .68 + azar() * .45, .3 + 2 * h, x, y, z, 0, 0);
+}
+// Esfera con puntos repartidos en espiral de Fibonacci
+const esfera = (cx, cy, cz, r, n, c, nace, ax, ay, az, id) => {
+  for (let i = 0; i < n; i++) {
+    const y = 1 - 2 * (i + .5) / n, s = Math.sqrt(1 - y * y), a = i * 2.39996;
+    const nx = s * Math.cos(a), nz = s * Math.sin(a);
+    punto(cx + r * nx, cy + r * y, cz + r * nz, nx, y, nz, c, 1, nace, ax, ay, az, .85, id);
+  }
+};
+// Guirnaldas: dos hélices
+COLOR.guirnaldas.forEach((c, g) => {
+  for (let i = 0; i < 1900; i++) {
+    const h = .07 + .88 * i / 1900, a = g * Math.PI + 5 * TAU * h, r = radioEn(h) * 1.06 + .01;
+    const co = Math.cos(a), se = Math.sin(a), gr = g ? .015 : .026;
+    for (let k = 0; k < 6; k++) {
+      const u = Math.cos(k * TAU / 6), v = Math.sin(k * TAU / 6);
+      const x = (r + gr * u) * co, y = alturaEn(h) + gr * v, z = (r + gr * u) * se;
+      punto(x, y, z, u * co, v, u * se, c, 1, 2.8 + g * .4 + 1.8 * h, x, y, z, .3, 0);
+    }
+  }
+});
+// Bolas: el ángulo áureo evita que se amontonen
+for (let i = 0; i < 72; i++) {
+  const h = .13 + .84 * Math.sqrt((i + .5) / 72), a = i * 2.39996, r = radioEn(h) * 1.07;
+  const x = r * Math.cos(a), y = alturaEn(h), z = r * Math.sin(a);
+  esfera(x, y, z, .062 + .036 * h, 300, COLOR.bolas[i % COLOR.bolas.length], 4.6 + 2.6 * h, x, y, z, ++objeto);
+}
+// Estrella: dos estrellas cruzadas para que se vea desde todos lados
+{
+  const cy = alturaEn(0) + .1, b = [];
+  for (let k = 0; k <= 10; k++) {
+    const a = k * Math.PI / 5 + Math.PI / 2, r = k % 2 ? .095 : .22;
+    b.push([r * Math.cos(a), r * Math.sin(a)]);
+  }
+  for (let k = 0; k < 10; k++) for (let i = 0; i < 260; i++) for (const l of [-1, 1]) {
+    const s = Math.sqrt(azar()), v = azar();
+    const x = s * ((1 - v) * b[k][0] + v * b[k + 1][0]), y = cy + s * ((1 - v) * b[k][1] + v * b[k + 1][1]);
+    const z = l * .05 * (1 - s), nx = k % 2 ? -.3 : .3;
+    punto(x, y, z, nx, .35, l * .88, COLOR.estrella, 1.1, 2.4, 0, cy, 0, .5, 0);
+    punto(z, y, x, l * .88, .35, nx, COLOR.estrella, 1.1, 2.4, 0, cy, 0, .5, 0);
+  }
+}
+// Regalos: cajas de cinco caras con cinta y moño
+[[20, .30, .28, .30, .3], [80, .28, .19, .32, -.4], [140, .31, .25, .26, .5],
+ [200, .24, .31, .24, .1], [260, .27, .18, .27, .8], [318, .27, .24, .27, -.2]].forEach(([g, w, t, d, giro], i) => {
+  const a = g * Math.PI / 180, cx = 1.12 * Math.cos(a), cy = SUELO + t / 2, cz = 1.12 * Math.sin(a);
+  const co = Math.cos(giro), se = Math.sin(giro), nace = 2.9 + .3 * i, id = ++objeto, paso = .017;
+  const cinta = COLOR.cintas[i % 2], color = COLOR.regalos[i];
+  const cara = (n, U, V, f) => {
+    for (let u = -U; u <= U; u += paso) for (let v = -V; v <= V; v += paso) {
+      const [x, y, z] = f(u, v), c = (n[0] === 0 && Math.abs(x) < .03) || (n[2] === 0 && Math.abs(z) < .03);
+      punto(cx + co * x + se * z, cy + y, cz - se * x + co * z, co * n[0] + se * n[2], n[1], -se * n[0] + co * n[2],
+        c ? cinta : color, 1, nace, cx, cy, cz, 0, id);
+    }
+  };
+  cara([0, 1, 0], w / 2, d / 2, (u, v) => [u, t / 2, v]);
+  for (const l of [-1, 1]) {
+    cara([l, 0, 0], t / 2, d / 2, (u, v) => [l * w / 2, u, v]);
+    cara([0, 0, l], w / 2, t / 2, (u, v) => [u, v, l * d / 2]);
+    esfera(cx + co * l * .045, cy + t / 2 + .03, cz - se * l * .045, .048, 110, cinta, nace + .1, cx, cy, cz, id);
+  }
+});
+const D = new Float32Array(P), N = D.length / 15;
+P.length = 0;
+
+/* ===============================================================
+   4. LA PANTALLA: rejilla de letras
+   =============================================================== */
+const RAMPA = ' .:-=+*oahkbd#%@', LETRAS = RAMPA + '|-/\\_';
+const lienzo = $('lienzo'), ctx = lienzo.getContext('2d'), escena = $('escena');
+let cols, filas, cw, ch, zoom, imagen, pix, sellos, zbuf, gana, ids, copos;
+
+const medir = () => {
+  const W = escena.clientWidth, H = escena.clientHeight;
+  if (!W || !H) return;
+  const dpr = Math.min(devicePixelRatio || 1, 2.5);
+  const alto = Math.max(6.4, 9 / dpr, H / 110);       // alto de la letra en pantalla
+  ch = Math.round(alto * dpr); cw = Math.round(alto * .6 * dpr);
+  cols = Math.ceil(W * dpr / cw); filas = Math.ceil(H * dpr / ch);
+  lienzo.width = cols * cw; lienzo.height = filas * ch;
+  lienzo.style.width = lienzo.width / dpr + 'px';
+  lienzo.style.height = lienzo.height / dpr + 'px';
+  zoom = Math.min(W / 2.95, H / 3.5) * dpr;
+  imagen = ctx.createImageData(lienzo.width, lienzo.height);
+  pix = new Uint32Array(imagen.data.buffer);
+  zbuf = new Float32Array(cols * filas); gana = new Int32Array(cols * filas); ids = new Int16Array(cols * filas);
+  // "Sello" de cada letra: se dibuja una vez y después solo se copia
+  const c = document.createElement('canvas');
+  c.width = cw; c.height = ch;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  x.font = `bold ${Math.round(ch * .95)}px Menlo,Consolas,"DejaVu Sans Mono",monospace`;
+  x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
+  sellos = [...LETRAS].map(l => {
+    x.clearRect(0, 0, cw, ch);
+    x.fillText(l, cw / 2, ch / 2 + 1);
+    const d = x.getImageData(0, 0, cw, ch).data;
+    return Uint8Array.from({ length: cw * ch }, (_, i) => d[i * 4 + 3] >> 4);
+  });
+  copos = Array.from({ length: Math.round(cols * filas / 85) }, () => [Math.random() * cols, Math.random() * filas, 2 + Math.random() * 4]);
+};
+
+/* ===============================================================
+   5. CADA CUADRO: girar, proyectar, iluminar y escoger la letra
+   =============================================================== */
+const norma = v => { const m = Math.hypot(...v); return v.map(c => c / m); };
+const LUZ = norma([-.45, .62, -.64]), MEDIO = norma([LUZ[0], LUZ[1], LUZ[2] - 1]);
+const CI = Math.cos(.2), SI = Math.sin(.2), CAM = 7;
+const lut = new Uint32Array(16);
+
+const estampar = (celda, letra, r, g, b, base) => {
+  for (let l = 0; l < 16; l++) {
+    const f = base + (1.2 - base) * l / 15, a = base ? 255 : l * 17;
+    lut[l] = (a << 24 | Math.min(255, b * f) << 16 | Math.min(255, g * f) << 8 | Math.min(255, r * f)) >>> 0;
+  }
+  const s = sellos[letra], W = cols * cw;
+  let o = ((celda / cols) | 0) * ch * W + (celda % cols) * cw, k = 0;
+  for (let y = 0; y < ch; y++, o += W) for (let x = 0; x < cw; x++) pix[o + x] = lut[s[k++]];
+};
+
+const dibujar = (t, ang) => {
+  const ca = Math.cos(ang), sa = Math.sin(ang), mx = cols / 2, my = filas * .505;
+  pix.fill(0); zbuf.fill(1e9); gana.fill(-1); ids.fill(-1);
+
+  // a) Posición de cada punto y z-buffer: en cada celda gana el más cercano
+  for (let i = 0, p = 0; i < N; i++, p += 15) {
+    const edad = (t - D[p + 9]) * 2;
+    if (edad <= 0) continue;
+    let x = D[p], y = D[p + 1], z = D[p + 2];
+    if (edad < 1) {                                     // crece con un pequeño rebote
+      const e = edad - 1, s = 1 + 2.7 * e * e * e + 1.7 * e * e;
+      x = D[p + 10] + (x - D[p + 10]) * s; y = D[p + 11] + (y - D[p + 11]) * s; z = D[p + 12] + (z - D[p + 12]) * s;
+    }
+    const gx = ca * x + sa * z, gz = ca * z - sa * x;   // giro alrededor del eje Y
+    const cy = CI * y + SI * gz, cz = CI * gz - SI * y + CAM;
+    const f = zoom * CAM / cz;                          // perspectiva
+    const c = (mx + gx * f / cw) | 0, r = (my - cy * f / ch) | 0;
+    if (c < 0 || c >= cols || r < 0 || r >= filas) continue;
+    const k = r * cols + c;
+    if (cz < zbuf[k]) { zbuf[k] = cz; gana[k] = p; ids[k] = D[p + 14]; }
+  }
+
+  // b) Nieve en las celdas vacías
+  for (const q of copos) {
+    const r = ((q[1] + t * q[2]) % filas) | 0, c = ((q[0] + 2 * Math.sin(t * .6 + q[1]) + cols) % cols) | 0, k = r * cols + c;
+    if (gana[k] < 0) estampar(k, q[2] > 4.6 ? 6 : 1, 255, 241, 225, 0);
+  }
+
+  // c) Luz (n·L) y letra de cada celda
+  for (let k = 0; k < gana.length; k++) {
+    const p = gana[k];
+    if (p < 0) continue;
+    const gx = ca * D[p + 3] + sa * D[p + 5], gz = ca * D[p + 5] - sa * D[p + 3];
+    const ny = CI * D[p + 4] + SI * gz, nz = CI * gz - SI * D[p + 4];
+    const luz = .34 + .8 * Math.max(0, gx * LUZ[0] + ny * LUZ[1] + nz * LUZ[2]);
+    const ref = D[p + 13] ? Math.pow(Math.max(0, gx * MEDIO[0] + ny * MEDIO[1] + nz * MEDIO[2]), 22) * D[p + 13] : 0;
+    let letra = Math.min(15, Math.max(3, ((luz + ref) * 15) | 0));
+    const id = ids[k];
+    if (id > 0) {                                       // contornos
+      const z = zbuf[k] + .02, b = j => ids[j] !== id && zbuf[j] > z;
+      const ar = b(k - cols), ab = b(k + cols), iz = b(k - 1), de = b(k + 1);
+      if ((ar && iz) || (ab && de)) letra = 18;
+      else if ((ar && de) || (ab && iz)) letra = 19;
+      else if (ar) letra = 17; else if (ab) letra = 20; else if (iz || de) letra = 16;
+    }
+    estampar(k, letra, D[p + 6] * luz + 255 * ref, D[p + 7] * luz + 255 * ref, D[p + 8] * luz + 255 * ref, .3);
+  }
+  ctx.putImageData(imagen, 0, 0);
+};
+
+/* ===============================================================
+   6. ANIMACIÓN: gira sola y también se puede girar con el dedo
+   =============================================================== */
+const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
+let t = quieto ? 20 : 0, ang = .4, antes = 0, dedo = null;
+const cuadro = ms => {
+  requestAnimationFrame(cuadro);
+  if (ms - antes < 30 || !cols) return;                 // unas 30 imágenes por segundo
+  const dt = Math.min(.1, (ms - antes) / 1000);
+  antes = ms;
+  t += dt;
+  if (dedo === null) ang += dt * GIRO;
+  dibujar(t, ang);
+};
+escena.onpointerdown = e => { dedo = e.clientX; escena.setPointerCapture(e.pointerId); };
+escena.onpointermove = e => {
+  if (dedo === null) return;
+  ang -= (e.clientX - dedo) * .01; dedo = e.clientX;
+  if (quieto) dibujar(t, ang);
+};
+escena.onpointerup = escena.onpointercancel = () => { dedo = null; };
+const tamano = new ResizeObserver(() => { medir(); if (cols) dibujar(t, ang); });
+tamano.observe(escena);
+medir();
+if (!quieto) requestAnimationFrame(cuadro);
+}
+</script>
+</body>
+</html>
